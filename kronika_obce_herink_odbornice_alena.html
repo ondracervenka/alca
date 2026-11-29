@@ -1,0 +1,1137 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kronika obce Herink: Odbornice Alena</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f0f2f5;
+            user-select: none;
+            overflow-x: hidden;
+        }
+
+        /* Vlastní animace pro herní efekty */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-6px) rotate(-1deg); }
+            40% { transform: translateX(6px) rotate(1deg); }
+            60% { transform: translateX(-4px); }
+            80% { transform: translateX(4px); }
+        }
+
+        .animate-shake {
+            animation: shake 0.35s ease-in-out;
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0.8); opacity: 0; }
+            70% { transform: scale(1.05); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .animate-pop-in {
+            animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+
+        @keyframes floatUp {
+            0% { transform: translateY(0) scale(1); opacity: 1; }
+            100% { transform: translateY(-45px) scale(1.15); opacity: 0; }
+        }
+
+        .floating-text {
+            position: fixed;
+            pointer-events: none;
+            font-weight: 800;
+            z-index: 100;
+            animation: floatUp 1s ease-out forwards;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.25);
+        }
+
+        /* Bubliny konstruktivních argumentů v minihře */
+        @keyframes bobbing {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-6px); }
+        }
+
+        .constructive-bubble {
+            animation: bobbing 2s infinite ease-in-out;
+            transition: transform 0.1s;
+        }
+        .constructive-bubble:active {
+            transform: scale(0.92);
+        }
+
+        /* Stylizované posuvníky */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #e4e6eb;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #bcc0c4;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body class="text-slate-800 min-h-screen flex flex-col">
+
+    <!-- Horní lišta ve stylu Facebooku -->
+    <header class="bg-white shadow-sm sticky top-0 z-40 border-b border-slate-200">
+        <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-full bg-blue-600 flex items-center justify-center text-white font-black text-2xl shadow-inner">
+                    f
+                </div>
+                <div>
+                    <h1 class="font-extrabold text-base sm:text-lg leading-tight text-slate-900">Obec Herink – občané a zeleň</h1>
+                    <p class="text-xs text-slate-500 hidden sm:block">Veřejná skupina • 1 420 členů (z toho 1 samozvaná odbornice)</p>
+                </div>
+            </div>
+
+            <!-- Ovládání zvuku a restart -->
+            <div class="flex items-center gap-2">
+                <button id="soundToggleBtn" onclick="toggleSound()" class="p-2.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 transition flex items-center gap-1.5 text-sm font-medium" title="Zapnout/Vypnout zvuky">
+                    <span id="soundIcon">🔊</span>
+                    <span class="hidden md:inline" id="soundLabel">Zvuk zapnut</span>
+                </button>
+                <button onclick="resetGame()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm transition">
+                    🔄 Nová kampaň
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Hlavní kontejner aplikace -->
+    <main class="flex-1 max-w-6xl w-full mx-auto p-3 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- LEVÝ SLOUPEC: Profil Aleny & Ukazatele (4 sloupce na desktopu) -->
+        <aside class="lg:col-span-4 bg-white rounded-2xl shadow-sm border border-slate-200 p-5 lg:sticky lg:top-20">
+            <div class="flex flex-col items-center text-center">
+                <!-- Dynamický vektorový portrét Aleny (inspirovaný fotografií) -->
+                <div id="alenaAvatarContainer" class="relative w-36 h-36 sm:w-44 sm:h-44 rounded-full p-1.5 bg-gradient-to-tr from-amber-400 via-rose-400 to-blue-500 shadow-md mb-3 transition-all duration-300">
+                    <div class="w-full h-full rounded-full overflow-hidden bg-slate-200 relative">
+                        <svg id="alenaSvg" viewBox="0 0 220 220" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+                            <defs>
+                                <!-- Pozadí portrétu -->
+                                <linearGradient id="bgGrad" x1="0" y1="0" x2="0" y2="1">
+                                    <stop offset="0%" stop-color="#e2e8f0"/>
+                                    <stop offset="100%" stop-color="#cbd5e1"/>
+                                </linearGradient>
+                                <!-- Pleť -->
+                                <radialGradient id="skinGrad" cx="50%" cy="45%" r="55%">
+                                    <stop offset="0%" stop-color="#fde2d2"/>
+                                    <stop offset="75%" stop-color="#f3c5ae"/>
+                                    <stop offset="100%" stop-color="#e2a88e"/>
+                                </radialGradient>
+                                <!-- Blond vlasy -->
+                                <linearGradient id="hairGrad" x1="0" y1="0" x2="1" y2="1">
+                                    <stop offset="0%" stop-color="#f7e2a0"/>
+                                    <stop offset="45%" stop-color="#dfb868"/>
+                                    <stop offset="100%" stop-color="#a87e34"/>
+                                </linearGradient>
+                                <linearGradient id="hairShadow" x1="0" y1="0" x2="0" y2="1">
+                                    <stop offset="0%" stop-color="#9b732d"/>
+                                    <stop offset="100%" stop-color="#6e4e18"/>
+                                </linearGradient>
+                            </defs>
+
+                            <!-- Pozadí -->
+                            <rect width="220" height="220" fill="url(#bgGrad)"/>
+
+                            <!-- Zadní vrstva dlouhých vlnitých blond vlasů -->
+                            <path d="M 45 75 C 25 120, 20 175, 35 220 L 185 220 C 198 175, 190 120, 172 75 Z" fill="url(#hairShadow)"/>
+                            <path d="M 48 65 C 32 110, 28 165, 42 220 L 178 220 C 188 165, 182 110, 168 65 Z" fill="url(#hairGrad)"/>
+
+                            <!-- Krk -->
+                            <path d="M 88 148 L 88 188 L 132 188 L 132 148 Z" fill="#e5b39b"/>
+                            <path d="M 88 148 Q 110 165 132 148 L 132 162 Q 110 176 88 162 Z" fill="#cfa089" opacity="0.5"/>
+
+                            <!-- Bílá košile s límečkem (podle fotky) -->
+                            <path d="M 35 220 C 42 185, 68 176, 88 174 L 110 202 L 132 174 C 152 176, 178 185, 185 220 Z" fill="#ffffff"/>
+                            <!-- Límeček košile -->
+                            <path d="M 86 172 L 110 202 L 94 214 L 74 182 Z" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+                            <path d="M 134 172 L 110 202 L 126 214 L 146 182 Z" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+                            <!-- Knoflíček -->
+                            <circle cx="110" cy="212" r="2.5" fill="#cbd5e1"/>
+
+                            <!-- Ucho a stříbrný kroužek (na pravé straně jako na fotce) -->
+                            <ellipse cx="163" cy="116" rx="7" ry="13" fill="#eab8a0"/>
+                            <path d="M 164 125 A 6 6 0 1 0 169 131" fill="none" stroke="#e2e8f0" stroke-width="2.5" stroke-linecap="round"/>
+
+                            <!-- Obličej -->
+                            <path d="M 60 88 C 60 44, 160 44, 160 88 C 160 132, 138 158, 110 158 C 82 158, 60 132, 60 88 Z" fill="url(#skinGrad)"/>
+
+                            <!-- Ruměnec vzteku (dynamicky se mění s agresí) -->
+                            <ellipse id="angerFlushLeft" cx="78" cy="118" rx="16" ry="10" fill="#ef4444" opacity="0.12"/>
+                            <ellipse id="angerFlushRight" cx="142" cy="118" rx="16" ry="10" fill="#ef4444" opacity="0.12"/>
+                            <ellipse id="angerForehead" cx="110" cy="68" rx="34" ry="14" fill="#ef4444" opacity="0"/>
+
+                            <!-- Jemné vrásky u očí a na čele -->
+                            <path d="M 103 65 L 103 74 M 115 66 L 115 73" stroke="#c9937c" stroke-width="1" opacity="0.6" stroke-linecap="round"/>
+                            <path d="M 70 98 L 65 96 M 70 102 L 64 102" stroke="#c9937c" stroke-width="1" opacity="0.6" stroke-linecap="round"/>
+                            <path d="M 150 98 L 155 96 M 150 102 L 156 102" stroke="#c9937c" stroke-width="1" opacity="0.6" stroke-linecap="round"/>
+
+                            <!-- Oči (modrozelené mandlové oči) -->
+                            <!-- Levé oko -->
+                            <g transform="translate(86, 97)">
+                                <path d="M -13 0 Q 0 -9 13 0 Q 0 8 -13 0 Z" fill="#ffffff"/>
+                                <circle cx="0" cy="0" r="5.5" fill="#46696e"/>
+                                <circle cx="0" cy="0" r="2.6" fill="#0f172a"/>
+                                <circle cx="-1.8" cy="-1.8" r="1.3" fill="#ffffff"/>
+                                <path d="M -13 0 Q 0 -9 13 0" fill="none" stroke="#334155" stroke-width="1.8" stroke-linecap="round"/>
+                            </g>
+                            <!-- Pravé oko -->
+                            <g transform="translate(134, 97)">
+                                <path d="M -13 0 Q 0 -9 13 0 Q 0 8 -13 0 Z" fill="#ffffff"/>
+                                <circle cx="0" cy="0" r="5.5" fill="#46696e"/>
+                                <circle cx="0" cy="0" r="2.6" fill="#0f172a"/>
+                                <circle cx="-1.8" cy="-1.8" r="1.3" fill="#ffffff"/>
+                                <path d="M -13 0 Q 0 -9 13 0" fill="none" stroke="#334155" stroke-width="1.8" stroke-linecap="round"/>
+                            </g>
+
+                            <!-- Obočí (mění úhel podle nálady Aleny) -->
+                            <path id="browLeft" d="M 72 84 Q 86 78 99 84" fill="none" stroke="#8c683a" stroke-width="3" stroke-linecap="round"/>
+                            <path id="browRight" d="M 121 84 Q 134 78 148 84" fill="none" stroke="#8c683a" stroke-width="3" stroke-linecap="round"/>
+
+                            <!-- Nos -->
+                            <path d="M 110 95 L 107 114 Q 110 117 115 114" fill="none" stroke="#c9937c" stroke-width="1.8" stroke-linecap="round"/>
+
+                            <!-- Nosoretní rýhy (charakteristický rys z fotky) -->
+                            <path d="M 92 114 Q 84 125 87 137" fill="none" stroke="#cfa089" stroke-width="1.3" stroke-linecap="round"/>
+                            <path d="M 128 114 Q 136 125 133 137" fill="none" stroke="#cfa089" stroke-width="1.3" stroke-linecap="round"/>
+
+                            <!-- Ústa (tlumeně fialovorůžová rtěnka - mění výraz) -->
+                            <g id="mouthGroup">
+                                <!-- Horní ret -->
+                                <path id="upperLip" d="M 93 132 Q 103 128 110 131 Q 117 128 127 132 Q 110 135 93 132 Z" fill="#9d4e66"/>
+                                <!-- Spodní ret -->
+                                <path id="lowerLip" d="M 93 132 Q 110 141 127 132 Q 110 135 93 132 Z" fill="#b46079"/>
+                                <!-- Linka rtů -->
+                                <path id="lipLine" d="M 92 132 Q 110 135 128 132" fill="none" stroke="#6b2c40" stroke-width="1.2" stroke-linecap="round"/>
+                            </g>
+
+                            <!-- Přední prameny vlnitých blond vlasů (pěšinka vlevo jako na fotce) -->
+                            <path d="M 92 43 C 62 46, 46 82, 46 135 C 46 168, 36 195, 28 220 L 58 220 C 56 185, 62 145, 65 105 C 68 75, 78 55, 95 45 Z" fill="url(#hairGrad)"/>
+                            <!-- Světlé melíry v předním prameni -->
+                            <path d="M 85 48 C 64 62, 54 102, 50 155 C 48 180, 42 200, 38 220" fill="none" stroke="#fef08a" stroke-width="2.5" opacity="0.7"/>
+                            <path d="M 76 55 C 58 75, 48 115, 44 170" fill="none" stroke="#fef08a" stroke-width="2" opacity="0.5"/>
+                            <!-- Pravý pramen vlasů za uchem -->
+                            <path d="M 95 44 C 135 42, 165 65, 168 105 C 170 135, 176 175, 188 220 L 166 220 C 162 180, 162 140, 158 102 C 154 72, 132 52, 95 45 Z" fill="url(#hairGrad)"/>
+                        </svg>
+                    </div>
+                    <!-- Odznak aktuální nálady -->
+                    <span id="moodBadge" class="absolute -bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap bg-slate-900 text-white text-xs font-bold px-3 py-1 rounded-full shadow">
+                        🧐 Odborný dohled
+                    </span>
+                </div>
+
+                <h2 class="text-xl font-extrabold text-slate-900 mt-1">Alena z Herinku</h2>
+                <p class="text-xs font-medium text-blue-600 bg-blue-50 px-2.5 py-1 rounded-full mt-1">
+                    🌿 Samozvaná znalkyně zeleně & ✝️ Strážkyně tradic
+                </p>
+                <p id="alenaStatusQuote" class="text-xs italic text-slate-500 mt-3 bg-slate-50 p-2.5 rounded-xl border border-slate-100 w-full">
+                    „Jen se dívám, co zase v tom Herinku zpackali. Konstruktivní debatu nevedu.“
+                </p>
+            </div>
+
+            <!-- Herní metriky -->
+            <div class="mt-5 space-y-4 border-t border-slate-100 pt-4">
+                <!-- Odborný kredit (Skóre) -->
+                <div>
+                    <div class="flex justify-between text-xs font-bold mb-1">
+                        <span class="text-slate-600">🏆 Odborný kredit (Body)</span>
+                        <span id="scoreDisplay" class="text-blue-600 text-sm font-black">0 b.</span>
+                    </div>
+                    <div class="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden">
+                        <div id="scoreBar" class="bg-blue-600 h-full transition-all duration-300" style="width: 5%"></div>
+                    </div>
+                </div>
+
+                <!-- Ukazatel agrese ("Efekt 3. místa") -->
+                <div>
+                    <div class="flex justify-between text-xs font-bold mb-1">
+                        <span class="text-slate-600">🔥 Agrese (Efekt 3. místa)</span>
+                        <span id="aggressionDisplay" class="text-rose-600 font-black">15 %</span>
+                    </div>
+                    <div class="w-full bg-slate-100 h-3 rounded-full overflow-hidden border border-slate-200">
+                        <div id="aggressionBar" class="bg-gradient-to-r from-amber-400 via-orange-500 to-rose-600 h-full transition-all duration-300" style="width: 15%"></div>
+                    </div>
+                    <p class="text-[11px] text-slate-400 mt-1">
+                        Pozor: Při 100 % agrese tě voliči opět vykroužkují ze 3. místa!
+                    </p>
+                </div>
+
+                <!-- Postup hrou -->
+                <div class="flex items-center justify-between bg-slate-50 px-3 py-2 rounded-xl border border-slate-200/70 text-xs">
+                    <span class="font-semibold text-slate-600">Okomentováno kauz:</span>
+                    <span id="progressDisplay" class="font-extrabold text-slate-900">0 / 6</span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- PRAVÝ SLOUPEC: Facebookový Feed nebo Minihra (8 sloupců na desktopu) -->
+        <section class="lg:col-span-8 space-y-5">
+
+            <!-- Úvodní uvítací banner -->
+            <div id="introCard" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 animate-pop-in">
+                <div class="flex items-start gap-4">
+                    <div class="text-4xl">📢</div>
+                    <div>
+                        <h3 class="text-lg font-extrabold text-slate-900">Vítej na obecním Facebooku v Herinku!</h3>
+                        <p class="text-sm text-slate-600 mt-1 leading-relaxed">
+                            Jsi <strong>Alena</strong>. Nedávno ses sice ze 3. místa kandidátky nedostala do zastupitelstva, protože jsi na sousedy na Facebooku byla až moc ostrá, ale to tě nezastaví!
+                            Tvým úkolem je <strong>odborně okomentovat každou obecní prkotinu</strong> – od sekání trávy až po křesťanské tradice.
+                        </p>
+                        <div class="mt-4 flex flex-wrap gap-2 text-xs">
+                            <span class="bg-emerald-50 text-emerald-700 font-semibold px-3 py-1.5 rounded-lg border border-emerald-200">✅ Odborný hejt = vysoké body</span>
+                            <span class="bg-rose-50 text-rose-700 font-semibold px-3 py-1.5 rounded-lg border border-rose-200">⚠️ Hrubá agrese = roste riziko vykroužkování</span>
+                            <span class="bg-slate-100 text-slate-600 font-semibold px-3 py-1.5 rounded-lg">😴 Pochvala = nuda (ztráta energie)</span>
+                        </div>
+                        <button onclick="startGame()" class="mt-5 w-full sm:w-auto px-6 py-3 bg-blue-600 hover:bg-blue-700 active:scale-95 text-white font-bold rounded-xl shadow-md transition cursor-pointer">
+                            🚀 Otevřít obecní zeď a začít úřadovat
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Kontejner pro aktuální příspěvek na Facebooku -->
+            <div id="feedContainer" class="hidden space-y-4">
+                <!-- Dynamicky generovaný FB příspěvek -->
+            </div>
+
+            <!-- SPECIÁLNÍ MINIHRA: JEŽÍŠEK DO JESLIČEK NEPATŘÍ! -->
+            <div id="minigameContainer" class="hidden bg-white rounded-2xl shadow-lg border-2 border-rose-500 overflow-hidden animate-pop-in">
+                <div class="bg-gradient-to-r from-rose-600 to-red-700 text-white p-4 flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <span class="text-xs uppercase tracking-wider font-black bg-white/20 px-2 py-0.5 rounded">🚨 POPLACH KŘESŤANSKÝCH TRADIC</span>
+                        <h3 class="text-lg sm:text-xl font-black mt-1">JEŽÍŠEK NEPATŘÍ DO JESLIČEK PŘED ŠTĚDRÝM DNEM!</h3>
+                    </div>
+                    <div class="text-right">
+                        <div class="text-xs opacity-90">Čas do zásahu starosty:</div>
+                        <div id="minigameTimer" class="text-2xl font-black font-mono">18.0 s</div>
+                    </div>
+                </div>
+
+                <div class="p-4 sm:p-6 space-y-4">
+                    <p class="text-sm text-slate-700 font-medium">
+                        Obec dala na náves betlém i s Ježíškem už v adventu! Musíš okamžitě sepsat litanii o tradicích.
+                        <strong>Klikej zběsile na tlačítko níže (nebo mačkej MEZERNÍK)</strong> a zároveň <strong>klikej na otravné konstruktivní bubliny sousedů</strong>, abys je smetla ze stolu!
+                    </p>
+
+                    <!-- Interaktivní aréna s bublinami konstruktivních argumentů -->
+                    <div id="debateArena" class="relative h-56 sm:h-64 bg-slate-100 rounded-xl border-2 border-dashed border-slate-300 overflow-hidden p-3">
+                        <!-- Betlém uprostřed -->
+                        <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none opacity-25">
+                            <span class="text-6xl">🛖👶⭐</span>
+                            <span class="text-xs font-bold uppercase tracking-widest mt-1">Obecní betlém Herink</span>
+                        </div>
+                        <!-- Sem budou létat bubliny konstruktivních sousedů -->
+                        <div id="bubblesLayer" class="relative w-full h-full"></div>
+                    </div>
+
+                    <!-- Rozepsaný vzteklý komentář Aleny -->
+                    <div class="bg-slate-50 border border-slate-300 rounded-xl p-3">
+                        <div class="flex justify-between text-xs font-bold text-slate-500 mb-1">
+                            <span>Alena píše komentář (CAPS LOCK ZAPNUT):</span>
+                            <span id="litanyPercent" class="text-rose-600">0 % hotovo</span>
+                        </div>
+                        <div id="litanyPreview" class="text-xs sm:text-sm font-mono font-bold text-slate-800 min-h-[3.5rem] bg-white p-2.5 rounded-lg border border-slate-200 break-words">
+                            _
+                        </div>
+                        <div class="w-full bg-slate-200 h-3 rounded-full overflow-hidden mt-2">
+                            <div id="litanyProgressBar" class="bg-rose-600 h-full transition-all duration-75" style="width: 0%"></div>
+                        </div>
+                    </div>
+
+                    <!-- Akční tlačítko pro bušení do klávesnice -->
+                    <button id="mashTypeBtn" onclick="typeRageLetter()" class="w-full py-4 bg-gradient-to-r from-rose-600 to-red-600 hover:from-rose-700 hover:to-red-700 active:scale-[0.98] text-white font-black text-base sm:text-lg rounded-xl shadow-lg border-b-4 border-red-900 transition cursor-pointer flex items-center justify-center gap-2">
+                        <span>⌨️ BUŠIT DO KLÁVESNICE CAPS LOCKEM!</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- OBRAZOVKA KONCE HRY (Výsledek voleb / Hodnocení odbornice) -->
+            <div id="endScreen" class="hidden bg-white rounded-2xl shadow-md border border-slate-200 p-6 sm:p-8 text-center animate-pop-in">
+                <div id="endEmoji" class="text-6xl mb-3">🏆</div>
+                <span id="endBadge" class="inline-block px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider bg-blue-100 text-blue-800 mb-2">
+                    Výsledek obecního působení
+                </span>
+                <h3 id="endTitle" class="text-2xl sm:text-3xl font-black text-slate-900">Titul odbornice</h3>
+                <p id="endDescription" class="text-sm sm:text-base text-slate-600 mt-3 max-w-xl mx-auto leading-relaxed">
+                    Popis výsledku...
+                </p>
+
+                <div class="grid grid-cols-2 gap-4 max-w-md mx-auto my-6">
+                    <div class="bg-slate-50 p-4 rounded-xl border border-slate-200">
+                        <div class="text-xs text-slate-500 font-bold">Získaný odborný kredit</div>
+                        <div id="finalScore" class="text-2xl font-black text-blue-600 mt-1">0 b.</div>
+                    </div>
+                    <div class="bg-slate-50 p-4 rounded-xl border border-slate-200">
+                        <div class="text-xs text-slate-500 font-bold">Konečná agrese</div>
+                        <div id="finalAggression" class="text-2xl font-black text-rose-600 mt-1">0 %</div>
+                    </div>
+                </div>
+
+                <button onclick="resetGame()" class="px-8 py-3.5 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl shadow-md transition cursor-pointer">
+                    🔄 Zkusit další kolo na obecním Facebooku
+                </button>
+            </div>
+
+            <!-- Historie Aleniných komentářů (Kronika) -->
+            <div id="historySection" class="hidden space-y-3 pt-2">
+                <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-400 px-1">
+                    📜 Nedávné odborné zásahy Aleny v Herinku
+                </h4>
+                <div id="historyList" class="space-y-3"></div>
+            </div>
+
+        </section>
+    </main>
+
+    <script>
+        /* ============================================================================
+           ZVUKOVÝ GENERÁTOR (Web Audio API - bez externích souborů)
+           ============================================================================ */
+        let soundEnabled = true;
+        let audioCtx = null;
+
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            document.getElementById('soundIcon').textContent = soundEnabled ? '🔊' : '🔇';
+            document.getElementById('soundLabel').textContent = soundEnabled ? 'Zvuk zapnut' : 'Ztlumeno';
+        }
+
+        function playTone(freq, type, duration, volume = 0.15) {
+            if (!soundEnabled) return;
+            try {
+                initAudio();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+                gain.gain.setValueAtTime(volume, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + duration);
+            } catch (e) {
+                // Ignorujeme chybu audia před první interakcí
+            }
+        }
+
+        function playSoundEffect(effect) {
+            if (!soundEnabled) return;
+            switch (effect) {
+                case 'click':
+                    playTone(620, 'triangle', 0.06, 0.12);
+                    break;
+                case 'goodHate':
+                    playTone(523.25, 'sine', 0.12, 0.15);
+                    setTimeout(() => playTone(659.25, 'sine', 0.18, 0.15), 90);
+                    break;
+                case 'aggression':
+                    playTone(180, 'sawtooth', 0.25, 0.18);
+                    setTimeout(() => playTone(140, 'sawtooth', 0.3, 0.18), 120);
+                    break;
+                case 'boring':
+                    playTone(300, 'sine', 0.2, 0.1);
+                    setTimeout(() => playTone(240, 'sine', 0.25, 0.1), 150);
+                    break;
+                case 'popBubble':
+                    playTone(880, 'sine', 0.08, 0.16);
+                    break;
+                case 'alarm':
+                    playTone(440, 'square', 0.15, 0.14);
+                    setTimeout(() => playTone(580, 'square', 0.2, 0.14), 160);
+                    break;
+            }
+        }
+
+        /* ============================================================================
+           HERNÍ DATA: OBECNÍ PŘÍSPĚVKY V HERINKU
+           ============================================================================ */
+        const POSTS = [
+            {
+                id: 1,
+                author: "Obec Herink – oficiální profil",
+                avatar: "🏛️",
+                time: "Před 12 minutami",
+                category: "Zeleň a výsadba",
+                content: "Vážení spoluobčané, dnes jsme u rybníka vysadili 8 nových vzrostlých lip srdčitých. Ať dělají radost nám i dalším generacím! 🌳✨",
+                imageEmoji: "🌳🏞️🌱",
+                imageCaption: "Čerstvě vysazené lípy u rybníka v Herinku",
+                likes: 34,
+                options: [
+                    {
+                        type: "boring",
+                        label: "😇 Pochválit obec",
+                        text: "Krásná práce, lípy k rybníku patří, děkujeme!",
+                        scoreDelta: 0,
+                        aggressionDelta: -10,
+                        reaction: "Sousedé dali srdíčko, ale Alena se nudí k smrti. Takhle se přece odbornost nedělá!",
+                        quote: "„Pochválila jsem obec?! Co to do mě vjelo, musím se vzpamatovat!“"
+                    },
+                    {
+                        type: "expert",
+                        label: "🧐 Odborný posudek zeleně",
+                        text: "Jako samozvaná odbornice na zeleň musím upozornit, že kořenový krček je o 3,5 cm níž, než velí arboristická norma! Do jara to uhnije. Kdo to zase přebíral?!",
+                        scoreDelta: 120,
+                        aggressionDelta: 15,
+                        reaction: "🔥 14 sousedek dalo 'To se mi líbí'! Starosta raději neodpovídá.",
+                        quote: "„Stačí se podívat okem znalkyně a hned vidím chybný sklon kořenového balu.“"
+                    },
+                    {
+                        type: "rage",
+                        label: "🤬 Totální útok na radnici",
+                        text: "Zase vyhozené peníze daňových poplatníků! Všichni na radnici jste naprostí diletanti, proto jsem kandidovala ze 3. místa, abych tomu udělala přítrž!",
+                        scoreDelta: 60,
+                        aggressionDelta: 38,
+                        reaction: "⚠️ Sousedé v komentářích píšou: 'Aleno, zase začínáš?'. Roste riziko vykroužkování!",
+                        quote: "„Oni mi tu pravdu prostě neodpustí!“"
+                    }
+                ]
+            },
+            {
+                id: 2,
+                author: "Technické služby & Údržba obce",
+                avatar: "🚜",
+                time: "Před 38 minutami",
+                category: "Sekání trávy",
+                content: "Dnes od dopoledních hodin probíhá pravidelná seč obecních trávníků v okolí návsi a dětského hřiště.",
+                imageEmoji: "🚜🌿☀️",
+                imageCaption: "Posekaný trávník na návsi",
+                likes: 19,
+                options: [
+                    {
+                        type: "expert",
+                        label: "🌿 Zkritizovat výšku střihu",
+                        text: "Sekat na 4 centimetry v tomhle počasí?! Totálně ničíte herinskou biodiverzitu a včelí pastvu! Kdybyste mě poslouchali, necháte tam mozaikovou seč!",
+                        scoreDelta: 130,
+                        aggressionDelta: 15,
+                        reaction: "👏 Paní Nováková z vedlejší ulice tleská: 'Přesně tak, Alenko, vy tomu rozumíte!'",
+                        quote: "„Bez mozaikové seče v Herinku nepřežije ani jeden čmelák!“"
+                    },
+                    {
+                        type: "rage",
+                        label: "🤬 Seřvat traktoristu",
+                        text: "To je zase naschvál, abyste dělali hluk! Kdybych seděla v tom zastupitelstvu, tak ten traktor osobně zabavím!",
+                        scoreDelta: 50,
+                        aggressionDelta: 35,
+                        reaction: "😬 Traktorista pan Pepa si tě zablokoval. Agrese nebezpečně stoupá.",
+                        quote: "„Ten hluk sekačky mi brání soustředit se na psaní dalších stížností!“"
+                    },
+                    {
+                        type: "boring",
+                        label: "😐 Nechat to být",
+                        text: "Aspoň si děti nebudou nosit klíšťata ze hřiště.",
+                        scoreDelta: 10,
+                        aggressionDelta: -8,
+                        reaction: "Zívnutí. Sousedé si myslí, že ti asi vypadl internet.",
+                        quote: "„Dneska nemám svůj den, nechala jsem trávník bez připomínky...“"
+                    }
+                ]
+            },
+            {
+                id: 3,
+                author: "Kulturní komise Herink",
+                avatar: "🎄",
+                time: "Právě teď",
+                category: "Křesťanské tradice",
+                isMinigameTrigger: true,
+                content: "Advent je za dveřmi! Na návsi jsme pro děti slavnostně nainstalovali náš obecní betlém. Podívejte se, jak krásně malý Ježíšek spinká v jesličkách! ✨👶",
+                imageEmoji: "🛖👶👼✨",
+                imageCaption: "Obecní betlém na návsi – Ježíšek už leží v jesličkách!",
+                likes: 58,
+                options: [
+                    {
+                        type: "minigame",
+                        label: "🚨 ZÁSAH ODBORNICE NA TRADICE: JEŽÍŠEK DO JESLIČEK NEPATŘÍ!",
+                        text: "Spustit spravedlivou litanii o křesťanských tradicích!",
+                        scoreDelta: 0,
+                        aggressionDelta: 10
+                    }
+                ]
+            },
+            {
+                id: 4,
+                author: "Spolek dobrovolných hasičů Herink",
+                avatar: "🚒",
+                time: "Před 2 hodinami",
+                category: "Adventní věnec",
+                content: "Na obecním adventním věnci jsme rozsvítili první svíčku. Přejeme všem klidný předvánoční čas plný pohody a vzájemného porozumění. 🕯️",
+                imageEmoji: "🕯️🌲🎀",
+                imageCaption: "Obecní adventní věnec se svíčkami",
+                likes: 47,
+                options: [
+                    {
+                        type: "expert",
+                        label: "🕯️ Odborná kritika liturgie a chvojí",
+                        text: "Jako novopečená znalkyně křesťanských tradic upozorňuji, že ta fialová svíčka má úplně špatný liturgický odstín a chvojí ze smrku pichlavého tam nemá co dělat!",
+                        scoreDelta: 150,
+                        aggressionDelta: 15,
+                        reaction: "🎯 Mistrovský zásah! Spojila jsi zeleň i tradice v jednom komentáři!",
+                        quote: "„Liturgická fialová má přesný kód, který v Herinku očividně nikdo nezná!“"
+                    },
+                    {
+                        type: "rage",
+                        label: "🤬 Obvinit hasiče ze spiknutí",
+                        text: "Ten věnec je křivý stejně jako výsledky komunálních voleb! Hanba všem, kdo to chválí!",
+                        scoreDelta: 70,
+                        aggressionDelta: 40,
+                        reaction: "🚨 Velitel hasičů se jen chytil za hlavu. Tvoje agresivita bije do očí!",
+                        quote: "„Všechno je to jedna velká klika!“"
+                    },
+                    {
+                        type: "boring",
+                        label: "🕯️ Popřát hezký advent",
+                        text: "Pěkný věnec, hezký advent všem.",
+                        scoreDelta: 15,
+                        aggressionDelta: -10,
+                        reaction: "Lidé nevěří vlastním očím, jestli ti někdo nehacknul účet.",
+                        quote: "„Musím si dát kafe, začínám měknout.“"
+                    }
+                ]
+            },
+            {
+                id: 5,
+                author: "Obec Herink – investice",
+                avatar: "🧱",
+                time: "Před 3 hodinami",
+                category: "Oprava chodníku",
+                content: "Dokončili jsme opravu bezbariérového chodníku ke školce. Maminky s kočárky i senioři už nemusí obcházet kaluže. 🚶‍♀️👶",
+                imageEmoji: "🛣️👶🌳",
+                imageCaption: "Nová zámková dlažba směrem ke školce",
+                likes: 62,
+                options: [
+                    {
+                        type: "expert",
+                        label: "🌱 Stočit téma na zeleň",
+                        text: "Chodník možná rovný je, ale jako odbornice na zeleň se ptám: kde je vsakovací průleh?! Ta dlažba přehřívá mikroklima celého Herinku o 1,4 stupně!",
+                        scoreDelta: 140,
+                        aggressionDelta: 15,
+                        reaction: "🧠 Geniální! I z betonového chodníku jsi udělala ekologickou kauzu!",
+                        quote: "„Tepelný ostrov v Herinku! O tom se v obecním zpravodaji nedočtete!“"
+                    },
+                    {
+                        type: "rage",
+                        label: "🤬 Nadávat na dlažbu",
+                        text: "Kdo to zase vyhrál výběrové řízení?! Kdybych byla v zastupitelstvu, tak to celé nechám vytrhat!",
+                        scoreDelta: 65,
+                        aggressionDelta: 38,
+                        reaction: "⚠️ Maminky s kočárky ti píšou, ať už dáš pokoj. Nebezpečná zóna!",
+                        quote: "„Nikdo neocení můj neúnavný boj za transparentnost!“"
+                    },
+                    {
+                        type: "boring",
+                        label: "👍 Dát jen palec nahoru",
+                        text: "Dobře, že se už netvoří kaluže.",
+                        scoreDelta: 10,
+                        aggressionDelta: -8,
+                        reaction: "Bez šťávy. Takhle se legendou Facebooku nestaneš.",
+                        quote: "„Někdy prostě dojdou slova i odbornici.“"
+                    }
+                ]
+            }
+        ];
+
+        /* ============================================================================
+           HERNÍ STAV
+           ============================================================================ */
+        let state = {
+            score: 0,
+            aggression: 15,
+            currentPostIndex: 0,
+            completedCount: 0,
+            gameOver: false,
+            minigameActive: false
+        };
+
+        /* ============================================================================
+           AKTUALIZACE UI A VIZUÁLNÍHO VÝRAZU ALENY
+           ============================================================================ */
+        function updateUI() {
+            document.getElementById('scoreDisplay').textContent = `${state.score} b.`;
+            const scorePct = Math.min(100, Math.max(5, (state.score / 750) * 100));
+            document.getElementById('scoreBar').style.width = `${scorePct}%`;
+
+            state.aggression = Math.max(0, Math.min(100, state.aggression));
+            document.getElementById('aggressionDisplay').textContent = `${state.aggression} %`;
+            document.getElementById('aggressionBar').style.width = `${state.aggression}%`;
+
+            document.getElementById('progressDisplay').textContent = `${state.completedCount} / ${POSTS.length}`;
+
+            updateAlenaPortrait(state.aggression);
+        }
+
+        function updateAlenaPortrait(aggression) {
+            const browLeft = document.getElementById('browLeft');
+            const browRight = document.getElementById('browRight');
+            const lipLine = document.getElementById('lipLine');
+            const upperLip = document.getElementById('upperLip');
+            const lowerLip = document.getElementById('lowerLip');
+            const flushL = document.getElementById('angerFlushLeft');
+            const flushR = document.getElementById('angerFlushRight');
+            const forehead = document.getElementById('angerForehead');
+            const badge = document.getElementById('moodBadge');
+            const avatarRing = document.getElementById('alenaAvatarContainer');
+
+            if (aggression < 35) {
+                // Pasivně-agresivní úsměv odbornice
+                browLeft.setAttribute('d', 'M 72 84 Q 86 78 99 84');
+                browRight.setAttribute('d', 'M 121 84 Q 134 78 148 84');
+                lipLine.setAttribute('d', 'M 92 132 Q 110 136 128 132');
+                upperLip.setAttribute('d', 'M 93 132 Q 103 128 110 131 Q 117 128 127 132 Q 110 136 93 132 Z');
+                lowerLip.setAttribute('d', 'M 93 132 Q 110 141 127 132 Q 110 136 93 132 Z');
+                flushL.setAttribute('opacity', '0.12');
+                flushR.setAttribute('opacity', '0.12');
+                forehead.setAttribute('opacity', '0');
+                badge.textContent = '😏 Pasivně-agresivní klid';
+                badge.className = 'absolute -bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap bg-slate-800 text-white text-xs font-bold px-3 py-1 rounded-full shadow';
+            } else if (aggression < 70) {
+                // Zvednuté obočí odbornice na zeleň a tradice
+                browLeft.setAttribute('d', 'M 72 81 Q 86 73 99 85');
+                browRight.setAttribute('d', 'M 121 86 Q 134 80 148 83');
+                lipLine.setAttribute('d', 'M 93 134 Q 110 131 127 134');
+                upperLip.setAttribute('d', 'M 93 134 Q 103 129 110 132 Q 117 129 127 134 Q 110 131 93 134 Z');
+                lowerLip.setAttribute('d', 'M 93 134 Q 110 140 127 134 Q 110 131 93 134 Z');
+                flushL.setAttribute('opacity', '0.32');
+                flushR.setAttribute('opacity', '0.32');
+                forehead.setAttribute('opacity', '0.12');
+                badge.textContent = '🤨 Zvednuté obočí odbornice';
+                badge.className = 'absolute -bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap bg-amber-600 text-white text-xs font-bold px-3 py-1 rounded-full shadow';
+            } else {
+                // Rudá v obličeji: Ježíšek nepatří do jesliček!
+                browLeft.setAttribute('d', 'M 72 79 Q 86 82 99 89');
+                browRight.setAttribute('d', 'M 121 89 Q 134 82 148 79');
+                lipLine.setAttribute('d', 'M 93 136 Q 110 129 127 136');
+                upperLip.setAttribute('d', 'M 93 136 Q 103 129 110 132 Q 117 129 127 136 Q 110 129 93 136 Z');
+                lowerLip.setAttribute('d', 'M 93 136 Q 110 142 127 136 Q 110 129 93 136 Z');
+                flushL.setAttribute('opacity', '0.55');
+                flushR.setAttribute('opacity', '0.55');
+                forehead.setAttribute('opacity', '0.3');
+                badge.textContent = '🤬 RUDÁ V OBLIČEJI!';
+                badge.className = 'absolute -bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap bg-rose-600 text-white text-xs font-black px-3 py-1 rounded-full shadow animate-pulse';
+                avatarRing.classList.add('animate-shake');
+                setTimeout(() => avatarRing.classList.remove('animate-shake'), 400);
+            }
+        }
+
+        function spawnFloatingText(text, colorClass, x, y) {
+            const el = document.createElement('div');
+            el.className = `floating-text text-sm sm:text-base ${colorClass}`;
+            el.textContent = text;
+            el.style.left = `${x}px`;
+            el.style.top = `${y}px`;
+            document.body.appendChild(el);
+            setTimeout(() => el.remove(), 1000);
+        }
+
+        /* ============================================================================
+           PRŮBĚH HLAVNÍ HRY (FACEBOOK FEED)
+           ============================================================================ */
+        function startGame() {
+            playSoundEffect('click');
+            document.getElementById('introCard').classList.add('hidden');
+            document.getElementById('feedContainer').classList.remove('hidden');
+            document.getElementById('historySection').classList.remove('hidden');
+            renderCurrentPost();
+        }
+
+        function renderCurrentPost() {
+            if (state.aggression >= 100) {
+                endGame(true);
+                return;
+            }
+            if (state.currentPostIndex >= POSTS.length) {
+                endGame(false);
+                return;
+            }
+
+            const post = POSTS[state.currentPostIndex];
+            const container = document.getElementById('feedContainer');
+
+            const optionsHtml = post.options.map((opt, idx) => {
+                let btnStyle = "bg-slate-50 hover:bg-blue-50 border-slate-200 hover:border-blue-300 text-slate-800";
+                if (opt.type === 'expert') {
+                    btnStyle = "bg-emerald-50/70 hover:bg-emerald-100 border-emerald-200 text-slate-900";
+                } else if (opt.type === 'rage') {
+                    btnStyle = "bg-rose-50/70 hover:bg-rose-100 border-rose-200 text-slate-900";
+                } else if (opt.type === 'minigame') {
+                    btnStyle = "bg-gradient-to-r from-rose-600 to-red-600 hover:from-rose-700 hover:to-red-700 text-white border-red-800 shadow-md";
+                }
+
+                return `
+                    <button onclick="handleOptionSelect(${idx}, event)" class="w-full text-left p-3.5 rounded-xl border ${btnStyle} transition active:scale-[0.99] cursor-pointer group">
+                        <div class="flex items-center justify-between gap-2 mb-1">
+                            <span class="text-xs font-extrabold uppercase tracking-wide ${opt.type === 'minigame' ? 'text-amber-200' : 'text-blue-600'}">
+                                ${opt.label}
+                            </span>
+                            ${opt.type !== 'minigame' ? `<span class="text-[11px] font-semibold opacity-70 group-hover:opacity-100">Klikni pro odeslání ↵</span>` : ''}
+                        </div>
+                        <p class="text-sm font-medium leading-snug ${opt.type === 'minigame' ? 'text-white font-bold' : 'text-slate-700'}">
+                            „${opt.text}“
+                        </p>
+                    </button>
+                `;
+            }).join('');
+
+            container.innerHTML = `
+                <article class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden animate-pop-in">
+                    <!-- Hlavička příspěvku -->
+                    <div class="p-4 flex items-center justify-between border-b border-slate-100">
+                        <div class="flex items-center gap-3">
+                            <div class="w-11 h-11 rounded-full bg-slate-100 flex items-center justify-center text-2xl border border-slate-200">
+                                ${post.avatar}
+                            </div>
+                            <div>
+                                <h3 class="font-bold text-slate-900 text-sm sm:text-base">${post.author}</h3>
+                                <div class="flex items-center gap-2 text-xs text-slate-500">
+                                    <span>${post.time}</span>
+                                    <span>•</span>
+                                    <span class="bg-slate-100 px-2 py-0.5 rounded font-medium text-slate-600">${post.category}</span>
+                                </div>
+                            </div>
+                        </div>
+                        <span class="text-xs font-bold text-slate-400">Příspěvek ${state.currentPostIndex + 1}/${POSTS.length}</span>
+                    </div>
+
+                    <!-- Text příspěvku -->
+                    <div class="p-4 sm:p-5">
+                        <p class="text-slate-800 text-sm sm:text-base leading-relaxed font-medium">
+                            ${post.content}
+                        </p>
+
+                        <!-- Ilustrační "fotka" z Herinku -->
+                        <div class="mt-4 bg-gradient-to-br from-slate-100 to-slate-200 rounded-xl p-6 text-center border border-slate-200/80">
+                            <div class="text-4xl sm:text-5xl tracking-widest mb-2">${post.imageEmoji}</div>
+                            <p class="text-xs font-semibold text-slate-500">${post.imageCaption}</p>
+                        </div>
+
+                        <!-- Počítadlo reakcí -->
+                        <div class="flex items-center justify-between text-xs text-slate-500 mt-4 pt-3 border-t border-slate-100">
+                            <span>👍❤️😮 ${post.likes} sousedů v Herinku</span>
+                            <span>Zatím 0 odborných připomínek</span>
+                        </div>
+                    </div>
+
+                    <!-- Výběr Alenina komentáře -->
+                    <div class="bg-slate-50/80 p-4 sm:p-5 border-t border-slate-200 space-y-2.5">
+                        <div class="text-xs font-extrabold text-slate-600 uppercase tracking-wider mb-2">
+                            ✍️ Jak Alena zasáhne do diskuze?
+                        </div>
+                        ${optionsHtml}
+                    </div>
+                </article>
+            `;
+        }
+
+        function handleOptionSelect(optionIndex, event) {
+            const post = POSTS[state.currentPostIndex];
+            const opt = post.options[optionIndex];
+
+            if (opt.type === 'minigame') {
+                playSoundEffect('alarm');
+                startJeslickyMinigame();
+                return;
+            }
+
+            // Aplikace bodů a agrese
+            state.score += opt.scoreDelta;
+            state.aggression += opt.aggressionDelta;
+            state.completedCount++;
+
+            if (opt.quote) {
+                document.getElementById('alenaStatusQuote').textContent = opt.quote;
+            }
+
+            // Zvukový a vizuální efekt
+            const clickX = event ? event.clientX : window.innerWidth / 2;
+            const clickY = event ? event.clientY : window.innerHeight / 2;
+
+            if (opt.type === 'expert') {
+                playSoundEffect('goodHate');
+                spawnFloatingText(`+${opt.scoreDelta} b. Odbornost!`, 'text-emerald-600', clickX - 50, clickY - 20);
+            } else if (opt.type === 'rage') {
+                playSoundEffect('aggression');
+                spawnFloatingText(`+${opt.aggressionDelta} % Agrese!`, 'text-rose-600', clickX - 50, clickY - 20);
+            } else {
+                playSoundEffect('boring');
+                spawnFloatingText(`Zívnutí (-10 % agrese)`, 'text-slate-500', clickX - 50, clickY - 20);
+            }
+
+            // Uložení do kroniky komentářů
+            addToHistory(post, opt.text, opt.reaction);
+
+            updateUI();
+
+            // Kontrola vykroužkování při 100 % agrese
+            if (state.aggression >= 100) {
+                setTimeout(() => endGame(true), 450);
+                return;
+            }
+
+            state.currentPostIndex++;
+            renderCurrentPost();
+        }
+
+        function addToHistory(post, commentText, reactionText) {
+            const list = document.getElementById('historyList');
+            const item = document.createElement('div');
+            item.className = 'bg-white p-3.5 rounded-xl border border-slate-200 shadow-sm text-xs animate-pop-in';
+            item.innerHTML = `
+                <div class="font-bold text-slate-400 mb-1">K tématu: ${post.category} (${post.author})</div>
+                <div class="bg-blue-50/70 border border-blue-100 p-2.5 rounded-lg text-slate-800 font-medium">
+                    <span class="font-extrabold text-blue-700">Alena z Herinku:</span> „${commentText}“
+                </div>
+                <div class="text-slate-500 mt-1.5 font-medium">${reactionText}</div>
+            `;
+            list.prepend(item);
+        }
+
+        /* ============================================================================
+           MINIHRA: JEŽÍŠEK DO JESLIČEK NEPATŘÍ!
+           ============================================================================ */
+        const LITANY_TEXT = "JEŽÍŠEK DO JESLIČEK NEPATŘÍ AŽ DO ŠTĚDRÉHO DNE VEČER! JAKO SAMOZVANÁ ODBORNICE NA KŘESŤANSKÉ TRADICE ZÁSADNĚ PROTESTUJI PROTI TOMUTO PRZĚNÍ ADVENTU V HERINKU! KONSTRUKTIVNÍ DEBATU ODMÍTÁM, OKAMŽITĚ HO Z TĚCH JESLIČEK VYNDÁTE!!";
+        const CONSTRUCTIVE_ARGUMENTS = [
+            "Ale Aleno, je to jen dekorace pro děti...",
+            "Vždyť je to jedno, hlavně že je vánoční nálada!",
+            "Pojďme o tom klidně a věcně diskutovat.",
+            "Pan farář říkal, že pro obecní betlém je to v pořádku.",
+            "Alenko, neber to tak vážně, jsou Vánoce!"
+        ];
+
+        let minigameState = {
+            charsTyped: 0,
+            timeLeft: 18.0,
+            timerInterval: null,
+            bubbleInterval: null,
+            dismissedBubbles: 0
+        };
+
+        function startJeslickyMinigame() {
+            state.minigameActive = true;
+            state.aggression = Math.min(92, state.aggression + 25); // Alena zrudne vzteky
+            document.getElementById('alenaStatusQuote').textContent = "„JEŽÍŠEK V JESLIČKÁCH V LISTOPADU?! TOHLE NENECHÁM BÝT!!“";
+            updateUI();
+
+            document.getElementById('feedContainer').classList.add('hidden');
+            document.getElementById('minigameContainer').classList.remove('hidden');
+
+            minigameState = {
+                charsTyped: 0,
+                timeLeft: 18.0,
+                timerInterval: null,
+                bubbleInterval: null,
+                dismissedBubbles: 0
+            };
+
+            document.getElementById('bubblesLayer').innerHTML = '';
+            updateMinigameDisplay();
+
+            // Spuštění odpočtu
+            minigameState.timerInterval = setInterval(() => {
+                minigameState.timeLeft = Math.max(0, minigameState.timeLeft - 0.1);
+                document.getElementById('minigameTimer').textContent = `${minigameState.timeLeft.toFixed(1)} s`;
+
+                if (minigameState.timeLeft <= 0) {
+                    finishJeslickyMinigame(false);
+                }
+            }, 100);
+
+            // Spuštění otravných konstruktivních argumentů sousedů
+            spawnConstructiveBubble();
+            minigameState.bubbleInterval = setInterval(() => {
+                if (state.minigameActive) {
+                    spawnConstructiveBubble();
+                }
+            }, 2200);
+        }
+
+        function spawnConstructiveBubble() {
+            const layer = document.getElementById('bubblesLayer');
+            if (layer.children.length >= 4) return;
+
+            const bubble = document.createElement('button');
+            const text = CONSTRUCTIVE_ARGUMENTS[Math.floor(Math.random() * CONSTRUCTIVE_ARGUMENTS.length)];
+            const topPct = 10 + Math.random() * 62;
+            const leftPct = 5 + Math.random() * 48;
+
+            bubble.className = 'constructive-bubble absolute bg-white hover:bg-amber-50 text-slate-800 border-2 border-blue-400 shadow-md rounded-2xl px-3 py-2 text-xs font-bold max-w-[210px] text-left cursor-pointer z-20';
+            bubble.style.top = `${topPct}%`;
+            bubble.style.left = `${leftPct}%`;
+            bubble.innerHTML = `
+                <div class="text-[10px] text-blue-600 uppercase font-extrabold">💬 Soused v diskuzi:</div>
+                <div>„${text}“</div>
+                <div class="text-[10px] text-rose-600 font-black mt-1">✖ Klikni pro smetení ze stolu!</div>
+            `;
+
+            bubble.onclick = (e) => {
+                e.stopPropagation();
+                playSoundEffect('popBubble');
+                minigameState.dismissedBubbles++;
+                state.score += 35;
+                updateUI();
+                spawnFloatingText('„NEZAJÍMÁ MĚ KONSTRUKTIVNÍ DEBATA!“ +35 b.', 'text-rose-600', e.clientX - 90, e.clientY - 25);
+                bubble.remove();
+            };
+
+            layer.appendChild(bubble);
+        }
+
+        function typeRageLetter() {
+            if (!state.minigameActive) return;
+
+            // Každé kliknutí napíše 6 znaků litanie
+            minigameState.charsTyped = Math.min(LITANY_TEXT.length, minigameState.charsTyped + 6);
+            playSoundEffect('click');
+            updateMinigameDisplay();
+
+            if (minigameState.charsTyped >= LITANY_TEXT.length) {
+                finishJeslickyMinigame(true);
+            }
+        }
+
+        function updateMinigameDisplay() {
+            const pct = Math.round((minigameState.charsTyped / LITANY_TEXT.length) * 100);
+            document.getElementById('litanyPercent').textContent = `${pct} % hotovo`;
+            document.getElementById('litanyProgressBar').style.width = `${pct}%`;
+
+            const currentText = LITANY_TEXT.slice(0, minigameState.charsTyped);
+            document.getElementById('litanyPreview').textContent = currentText + (pct < 100 ? '█' : '');
+        }
+
+        // Ovládání klávesnicí během minihry (mezerník nebo jakékoli písmeno)
+        document.addEventListener('keydown', (e) => {
+            if (state.minigameActive && !e.repeat) {
+                if (e.code === 'Space') {
+                    e.preventDefault();
+                }
+                typeRageLetter();
+            }
+        });
+
+        function finishJeslickyMinigame(completedFull) {
+            state.minigameActive = false;
+            clearInterval(minigameState.timerInterval);
+            clearInterval(minigameState.bubbleInterval);
+
+            const bonus = completedFull ? 250 : Math.round((minigameState.charsTyped / LITANY_TEXT.length) * 120);
+            state.score += bonus;
+            state.completedCount++;
+            // Po vypsání vzteku Aleně lehce klesne tlak
+            state.aggression = Math.max(45, state.aggression - 15);
+
+            playSoundEffect(completedFull ? 'goodHate' : 'alarm');
+
+            const post = POSTS[state.currentPostIndex];
+            const summaryText = completedFull
+                ? "JEŽÍŠEK DO JESLIČEK NEPATŘÍ AŽ DO ŠTĚDRÉHO DNE! Konstruktivní debatu odmítám!"
+                : LITANY_TEXT.slice(0, Math.max(45, minigameState.charsTyped)) + "... (nestihla dopsat, starosta vypnul komentáře)";
+
+            const reactionNote = completedFull
+                ? `🏆 LEGENDÁRNÍ ZÁSAH! Dopsala jsi celou litanii a smetla ${minigameState.dismissedBubbles} konstruktivních argumentů! (+${bonus} b.)`
+                : `⏱️ Starosta nestihl včas zamknout vlákno úplně, ale část litanie tam visí! (+${bonus} b.)`;
+
+            addToHistory(post, summaryText, reactionNote);
+
+            document.getElementById('minigameContainer').classList.add('hidden');
+            document.getElementById('feedContainer').classList.remove('hidden');
+
+            updateUI();
+            state.currentPostIndex++;
+            renderCurrentPost();
+        }
+
+        /* ============================================================================
+           KONEC HRY A HODNOCENÍ
+           ============================================================================ */
+        function endGame(tooAggressive) {
+            state.gameOver = true;
+            document.getElementById('feedContainer').classList.add('hidden');
+            document.getElementById('minigameContainer').classList.add('hidden');
+            document.getElementById('endScreen').classList.remove('hidden');
+
+            document.getElementById('finalScore').textContent = `${state.score} b.`;
+            document.getElementById('finalAggression').textContent = `${state.aggression} %`;
+
+            const endEmoji = document.getElementById('endEmoji');
+            const endBadge = document.getElementById('endBadge');
+            const endTitle = document.getElementById('endTitle');
+            const endDescription = document.getElementById('endDescription');
+
+            if (tooAggressive) {
+                playSoundEffect('aggression');
+                endEmoji.textContent = '🗳️❌';
+                endBadge.textContent = 'Efekt 3. místa na kandidátce!';
+                endBadge.className = 'inline-block px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider bg-rose-100 text-rose-800 mb-2';
+                endTitle.textContent = 'Přehnala jsi to s agresivitou!';
+                endDescription.textContent = 'Lidi tě vykroužkovali a ze 3. místa v zastupitelstvu Herinku jsi zase ostrouhala. Konstruktivní debata ti nic neříká – ale nevadí, obecní Facebook jede dál!';
+            } else if (state.score >= 650) {
+                playSoundEffect('goodHate');
+                endEmoji.textContent = '👑🌿✝️';
+                endBadge.textContent = 'Absolutní triumf samozvané odbornice';
+                endBadge.className = 'inline-block px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider bg-amber-100 text-amber-800 mb-2';
+                endTitle.textContent = 'Nejvyšší strážkyně prázdných jesliček a obecní zeleně';
+                endDescription.textContent = 'Dokonalá rovnováha pasivní agrese a „odborných“ připomínek! Sousedky tleskají, radnice se bojí vysadit i pampelišku bez tvého posudku a Ježíšek v Herinku nesmí do jesliček ani o minutu dřív.';
+            } else if (state.score >= 350) {
+                playSoundEffect('goodHate');
+                endEmoji.textContent = '🌳📋';
+                endBadge.textContent = 'Zkušená obecní glosátorka';
+                endTitle.textContent = 'Certifikovaná znalkyně lip v Herinku';
+                endDescription.textContent = 'Okomentovala jsi většinu prkotin v obci s patřičnou dávkou odborného pohoršení a udržela jsi agresi na uzdě. Do zastupitelstva to sice pořád není, ale na Facebooku jsi královna.';
+            } else {
+                playSoundEffect('boring');
+                endEmoji.textContent = '☕🙂';
+                endBadge.textContent = 'Až příliš mírný průběh';
+                endTitle.textContent = 'Začínající rýpalka v zácviku';
+                endDescription.textContent = 'Byla jsi na Herink až moc hodná! Některé příspěvky jsi dokonce pochválila. Příště přitlač na odborno-kritickém tónu a nenech se ukolébat konstruktivní debatou.';
+            }
+        }
+
+        function resetGame() {
+            playSoundEffect('click');
+            if (minigameState.timerInterval) clearInterval(minigameState.timerInterval);
+            if (minigameState.bubbleInterval) clearInterval(minigameState.bubbleInterval);
+
+            state = {
+                score: 0,
+                aggression: 15,
+                currentPostIndex: 0,
+                completedCount: 0,
+                gameOver: false,
+                minigameActive: false
+            };
+
+            document.getElementById('historyList').innerHTML = '';
+            document.getElementById('endScreen').classList.add('hidden');
+            document.getElementById('minigameContainer').classList.add('hidden');
+            document.getElementById('introCard').classList.remove('hidden');
+            document.getElementById('feedContainer').classList.add('hidden');
+            document.getElementById('historySection').classList.add('hidden');
+            document.getElementById('alenaStatusQuote').textContent = '„Jen se dívám, co zase v tom Herinku zpackali. Konstruktivní debatu nevedu.“';
+
+            updateUI();
+        }
+
+        // Inicializace po načtení
+        window.onload = function() {
+            updateUI();
+        };
+    </script>
+</body>
+</html>
